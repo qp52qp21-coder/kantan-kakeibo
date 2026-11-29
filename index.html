@@ -329,7 +329,7 @@ canvas{max-width:100%}
           <div class="chips" id="in-transfer-to"></div>
         </div>
         <div class="field"><label>日付</label><input type="date" id="in-date"></div>
-        <div class="field"><label>メモ(任意)</label><input id="in-memo" placeholder="例: コンビニ"></div>
+        <div class="field"><label>メモ(任意)</label><input id="in-memo" placeholder="例: おにぎり"></div>
         <button class="btn" id="in-save">記録する</button>
       </div>
       <p class="voice-hint" id="voice-hint">🎤 ボタンで音声入力「ラーメン 800円 食費」</p>
@@ -443,7 +443,7 @@ canvas{max-width:100%}
 /* ================= バージョン =================
    リリースのたびに上げる。sw.js の VERSION と必ず同じにする(docs/更新履歴.md にも書く)
    形式: 大きな変更.機能追加.小さな修正 */
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.4.0';
 
 /* ================= Firebase ================= */
 const firebaseConfig = {
@@ -466,7 +466,7 @@ function authEmail(uidKey){ return uidKey+'@kantan-kakeibo.local'; }
 function authPassword(pin){ return pin+'-kk26'; } // Firebaseは6文字以上が必要なため、見えない形で補完
 
 /* ================= 定数 ================= */
-const CATS_EXPENSE = ['食費','家賃','光熱費','通信費','交通費','交際費','趣味娯楽費','教材費','予備費'];
+const CATS_EXPENSE = ['食費','コンビニ費','家賃','光熱費','通信費','交通費','交際費','衣服費','趣味娯楽費','教材費','予備費'];
 const CATS_INCOME  = ['仕送り','アルバイト','その他収入'];
 const METHODS = [
   {id:'sbi',   label:'SBIデビット'},
@@ -493,10 +493,14 @@ const isRecord = tx => tx.type!=='adjust';
 const CAT_COLORS = {
   '食費':'#2a78d6', '家賃':'#eb6834', '光熱費':'#1baf7a', '通信費':'#eda100',
   '交通費':'#e87ba4', '交際費':'#008300', '趣味娯楽費':'#6250d6', '教材費':'#e34948',
-  '予備費':'#898781'
+  '予備費':'#898781',
+  // 8色を使い切ったので、似た仲間の色の薄い版にする(コンビニ費=食費の青、衣服費=趣味娯楽費の紫)
+  'コンビニ費':'#86b6ef', '衣服費':'#a99ff0'
 };
 const VOICE_CAT_WORDS = {
-  '食費':['食費','ごはん','ご飯','ランチ','ラーメン','弁当','コンビニ','スーパー','食料'],
+  'コンビニ費':['コンビニ','セブン','ローソン','ファミマ','ファミリーマート'],
+  '食費':['食費','ごはん','ご飯','ランチ','ラーメン','弁当','スーパー','食料'],
+  '衣服費':['衣服','洋服','服','くつ','靴','ユニクロ','GU','ジーユー'],
   '家賃':['家賃','やちん'],
   '光熱費':['光熱','電気','ガス','水道'],
   '通信費':['通信','スマホ','携帯','ネット代','wifi','ワイファイ'],
