@@ -29,6 +29,7 @@ icon-512.png          アイコン（512px / purpose: "any maskable"）
 docs/更新履歴.md       版ごとの変更点（版の付け方もここ）
 docs/作業記録.md       作業の記録
 scripts/check-version.js  版の食い違いチェック（node で実行。アプリ本体には不要）
+scripts/test-colors.js    色えらびの点数計算のテスト（node で実行）
 docs/変更の記録/index.html  版ごとの画面キャプチャ付きの記録（くらべる機能つき）。画像は docs/変更の記録/img/
 scripts/capture-demo.js    キャプチャ用のサンプルデータ（どの版にも同じ金額を入れて撮るため）
 docs/oshirase/v<版>.html   お子さん向けのおしらせページ（版ごと。v150.html がひな形）
@@ -80,7 +81,7 @@ function authPassword(pin){ return pin+'-kk26'; } // Firebaseは6文字以上必
 
 ```
 meta/users                  { authReady:true, t1:{name}, t2:{name}, parent:{name} }
-users/{uid}                 { initSbi, initPaypay, initSuica, initMerpay, initCash, initOther, notifyTime }
+users/{uid}                 { initSbi, initPaypay, initSuica, initMerpay, initCash, initOther, notifyTime, theme:{bg,main} }
 users/{uid}/tx/{txId}       1件の記録（下記「データ構造」参照）
 ```
 
@@ -206,7 +207,10 @@ const SAVING = {id:'saving', label:'ちょきん(べつの口座)'};
 
 ## 設計ルール（変更時も必ず守ること）
 
-- **配色はミント系で統一**（双子ちゃん本人が選んだ色。勝手に変えない）
+- **ミントが最初の色**（双子ちゃん本人が選んだ色。Claude が勝手に最初の色を変えない）。
+  お子さんは設定タブ「じぶんの色」で背景とメインを色見本から選べる（1.6.0〜）。
+  色見本・点数の決まりは `docs/superpowers/specs/2026-12-05-iro-erabi-design.md`、計算は `index.html` の COLOR-CORE、
+  テストは `node scripts/test-colors.js`。保護者はいつもミント
   - 背景 `#F0F6F1` / カード白 `#FFFFFF` / 枠線 `#DCEBE0`
   - アクセント `#4E8A6C`（ボタン・選択中のチップ）/ 淡いアクセント `#E2F0E8`
   - 文字 `#374440` / 補助文字 `#7F8F86`
@@ -216,8 +220,8 @@ const SAVING = {id:'saving', label:'ちょきん(べつの口座)'};
 - **文言は小学生〜中高生にも分かる、やさしい日本語**（「〜だよ」「〜してね」調）。
   記録するたびにランダムで褒め言葉を出す（`praise()`）
 - **保護者は絶対に書き込めない**。UIで隠すだけでなく、Firestoreルールでも禁止する（二重で守る）
-- **リリースのたびに版（バージョン）を必ず上げる**（現在 `1.5.0`）。変える場所は3つ:
-  `index.html` の `APP_VERSION`、`sw.js` の `VERSION`（キャッシュ名 `kakeibo-1.5.0` になる）、`docs/更新履歴.md`。
+- **リリースのたびに版（バージョン）を必ず上げる**（現在 `1.6.0`）。変える場所は3つ:
+  `index.html` の `APP_VERSION`、`sw.js` の `VERSION`（キャッシュ名 `kakeibo-1.6.0` になる）、`docs/更新履歴.md`。
   `node scripts/check-version.js` で食い違いを確認できる。公開後は Git に `v1.1.0` のようなタグを付ける。
   上げ忘れると古いファイルが表示され続ける。いまの版は設定タブ「アプリについて」に表示される
 - **版を公開したら `docs/変更の記録/` にキャプチャを足す**（入力・履歴・集計(上)・集計(下)の4枚）。
