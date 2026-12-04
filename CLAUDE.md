@@ -31,6 +31,8 @@ docs/作業記録.md       作業の記録
 scripts/check-version.js  版の食い違いチェック（node で実行。アプリ本体には不要）
 docs/変更の記録/index.html  版ごとの画面キャプチャ付きの記録（くらべる機能つき）。画像は docs/変更の記録/img/
 scripts/capture-demo.js    キャプチャ用のサンプルデータ（どの版にも同じ金額を入れて撮るため）
+docs/oshirase/v<版>.html   お子さん向けのおしらせページ（版ごと。v150.html がひな形）
+.claude/skills/kodomo-oshirase/  おしらせ（LINE文＋HTML）を作る手順のスキル
 ```
 
 ## 使っているサービス一覧
@@ -223,6 +225,9 @@ const SAVING = {id:'saving', label:'ちょきん(べつの口座)'};
   （`eval(await (await fetch('…/capture-demo.js')).text())`）→ `switchPage('input'|'history'|'summary')` で切り替えて撮影。
   画像名は `img/<key>-input.jpg` など。`index.html` の `VERSIONS` の先頭に1件足す。
   本番の実データ（お子さんの記録）は絶対に撮らない。サンプルデータだけで撮る
+- **機能を足したり変えたりして公開したら、お子さんへのおしらせを必ずセットで作る**（頼まれなくても）。
+  作るのは「LINE・メッセージにそのまま貼れる短い文章」と「スマホで見る簡単なHTML（`docs/oshirase/v<版>.html`。みじかく/くわしく切り替え）」の2つ。
+  手順・書き方はスキル `.claude/skills/kodomo-oshirase/SKILL.md`。ひな形は `docs/oshirase/v150.html`
 - Service Workerは**ページ本体はネット優先**（更新をすぐ反映）、画像などはキャッシュ優先。
   Firebase・CDNへの通信はキャッシュしない
 - **Androidのホーム画面用に `purpose:"maskable"` を必ず指定する**（`"any maskable"` で兼用）
