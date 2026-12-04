@@ -59,6 +59,18 @@ if (ngList.length) {
     r.mains.every(x => x.id !== mn && C.scoreCombo(b, x.id).ok) &&
     r.bgs.every(x => x.id !== b && C.scoreCombo(x.id, mn).ok), r);
 }
+// spec: 色みがほぼない扱いは しろ・きなり・グレー だけ。ミントは色のある背景として相性を見る
+const neutralReason = C.scoreCombo('shiro', 'aka').parts.find(p => p.key === 'harmony').reason;
+check('only_three_neutral', C.BG_SWATCHES.filter(b =>
+  C.scoreCombo(b.id, 'aka').parts.find(p => p.key === 'harmony').reason === neutralReason).map(b => b.id).join() === 'shiro,kinari,gray',
+  C.BG_SWATCHES.map(b => [b.id, C.scoreCombo(b.id, 'aka').parts.find(p => p.key === 'harmony').reason.slice(0, 8)]));
+// 反対の色どうし(補色)を ✔ にしたのに、トーンで「あたたかい色とつめたい色がまざって」と ✕ にしない(理由が食いちがう)
+const tempReason = 'あたたかい色とつめたい色がまざって、ちぐはぐに見えやすいかも';
+const contradict = ALL.filter(([b, mn]) => {
+  const r = C.scoreCombo(b, mn);
+  return r.parts.find(p => p.key === 'harmony').reason.startsWith('反対の色') && r.parts.find(p => p.key === 'tone').reason === tempReason;
+});
+check('opposite_no_temp_contradiction', contradict.length === 0, contradict.slice(0, 4));
 check('neutral_bg_harmony', ['shiro', 'kinari', 'gray'].every(b =>
   C.MAIN_SWATCHES.every(mn => C.scoreCombo(b, mn.id).parts.find(p => p.key === 'harmony').mark !== 'ng')));
 
@@ -72,7 +84,9 @@ if (process.argv.includes('--task1')) {
   check('resolve_broken', [null, 'x', { bg: 'sakura' }, { bg: 'nai', main: 'rose' }, undefined]
     .every(raw => JSON.stringify(C.resolveTheme(raw, 't1')) === D));
   const v = C.themeVars(C.DEFAULT_THEME);
-  check('vars_mint', v['--bg'] === '#F0F6F1' && v['--accent'] === '#4E8A6C', v);
+  // ミントは今までとまったく同じ色(CLAUDE.md の値)
+  check('vars_mint', v['--bg'] === '#F0F6F1' && v['--accent'] === '#4E8A6C' &&
+    v['--accent-soft'] === '#E2F0E8' && v['--line'] === '#DCEBE0', v);
   const softBad = ALL.filter(([b, mn]) => C.contrastRatio(C.themeVars({ bg: b, main: mn })['--accent-soft'], '#374440') < 4.5);
   check('vars_soft_readable', softBad.length === 0, softBad.slice(0, 3));
 } else {
