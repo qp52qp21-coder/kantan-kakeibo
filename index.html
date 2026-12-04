@@ -489,6 +489,131 @@ const ACCOUNTS = [
 // 振替先だけに出す「ちょきん」。ここへ移したお金は「使えるお金」には数えない
 const SAVING = {id:'saving', label:'ちょきん(べつの口座)'};
 function accLabel(id){ return (id===SAVING.id?SAVING:ACCOUNTS.find(a=>a.id===id))?.label||''; }
+
+/* ==== COLOR-CORE START ==== */
+// じぶんの色えらび(1.6.0〜)。画面には触らない計算だけ。scripts/test-colors.js がここだけを取り出して試す
+// 背景はとても淡い色(文字 #374440 がいつも読める)。メインは白い文字をのせても読める濃さ。色相の順に並べる
+const BG_SWATCHES = [
+  {id:'shiro',    name:'しろ',       hex:'#FFFFFF'},
+  {id:'kinari',   name:'きなり',     hex:'#F7F3EA'},
+  {id:'gray',     name:'グレー',     hex:'#F1F2F2'},
+  {id:'mint',     name:'ミント',     hex:'#F0F6F1'},
+  {id:'wakaba',   name:'わかば',     hex:'#F2F7E4'},
+  {id:'mizuiro',  name:'みずいろ',   hex:'#E8F6F6'},
+  {id:'sora',     name:'そら',       hex:'#EAF2FC'},
+  {id:'lavender', name:'ラベンダー', hex:'#F1EEFB'},
+  {id:'sakura',   name:'さくら',     hex:'#FCEEF2'},
+  {id:'lemon',    name:'レモン',     hex:'#FBF7DE'},
+];
+const MAIN_SWATCHES = [
+  {id:'aka',      name:'あか',       hex:'#C0392B'},
+  {id:'shuiro',   name:'しゅいろ',   hex:'#C2410C'},
+  {id:'orange',   name:'オレンジ',   hex:'#A65A12'},
+  {id:'karashi',  name:'からし',     hex:'#8A6D0B'},
+  {id:'olive',    name:'オリーブ',   hex:'#6B7A1E'},
+  {id:'midori',   name:'みどり',     hex:'#4E8A6C'},
+  {id:'aomidori', name:'あおみどり', hex:'#1F7A7A'},
+  {id:'ao',       name:'あお',       hex:'#2563B5'},
+  {id:'kon',      name:'こん',       hex:'#24407A'},
+  {id:'murasaki', name:'むらさき',   hex:'#6B4BB0'},
+  {id:'budou',    name:'ぶどう',     hex:'#7A3B78'},
+  {id:'rose',     name:'ローズ',     hex:'#B5446E'},
+];
+const THEMES = [
+  {id:'mint',   name:'ミント', bg:'mint',   main:'midori'},
+  {id:'sakura', name:'さくら', bg:'sakura', main:'rose'},
+  {id:'sora',   name:'そら',   bg:'sora',   main:'kon'},
+];
+const DEFAULT_THEME = {bg:'mint', main:'midori'};
+
+function hexRgb(hex){ const n=parseInt(hex.slice(1),16); return [n>>16&255, n>>8&255, n&255]; }
+function linCh(c){ c/=255; return c<=0.04045 ? c/12.92 : Math.pow((c+0.055)/1.055, 2.4); }
+function luminance(hex){ const [r,g,b]=hexRgb(hex).map(linCh); return 0.2126*r+0.7152*g+0.0722*b; }
+// WCAG のコントラスト比(1〜21)
+function contrastRatio(a,b){ const x=luminance(a), y=luminance(b); return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05); }
+// OKLCH: 人の目の感じ方に近い「明るさL・あざやかさC・色相h」
+function toOklch(hex){
+  const [r,g,b]=hexRgb(hex).map(linCh);
+  const l=Math.cbrt(0.4122214708*r+0.5363325363*g+0.0514459929*b);
+  const m=Math.cbrt(0.2119034982*r+0.6806995451*g+0.1073969566*b);
+  const s=Math.cbrt(0.0883024619*r+0.2817188376*g+0.6299787005*b);
+  const L=0.2104542553*l+0.7936177850*m-0.0040720468*s;
+  const A=1.9779984951*l-2.4285922050*m+0.4505937099*s;
+  const B=0.0259040371*l+0.7827717662*m-0.8086757660*s;
+  let h=Math.atan2(B,A)*180/Math.PI; if(h<0) h+=360;
+  return {L, C:Math.hypot(A,B), h};
+}
+
+// 理由の文(お子さん向け)。見方ごと・結果ごとに用意した文から選ぶ
+const COLOR_REASONS = {
+  read_ok:      'ボタンの白い文字も、背景の上のメインの色も、はっきり読めるよ',
+  read_white:   'ボタンの白い文字が、少し読みにくいかも',
+  read_bg:      '背景とメインの色の明るさが近くて、選んだところが見分けにくいかも',
+  read_block:   'ボタンの白い文字が読めないよ。もっと濃い色にしてね',
+  h_neutral:    '背景が白っぽい色だから、どんなメインの色ともなかよくできるよ',
+  h_same:       '同じ系統の色だから、まとまって見えるよ',
+  h_near:       'となりどうしの色だから、自然になじむよ',
+  h_opposite:   '反対の色どうしだから、メインの色がよく目立つよ',
+  h_triad:      '色の輪で三角の関係。にぎやかだけど、まとまりはふつうだよ',
+  h_clash:      '色の輪で中途半端にはなれていて、ぶつかって見えやすいよ',
+  t_ok:         '淡い背景にしっかりしたメインで、明るさのバランスがいいよ',
+  t_vivid:      '背景もメインもあざやかで、目がつかれやすいかも',
+  t_bgstrong:   '背景の色が少し強めで、メインの色がうもれやすいかも',
+  t_close:      '背景とメインの明るさが近くて、メリハリが足りないかも',
+  t_temp:       'あたたかい色とつめたい色がまざって、ちぐはぐに見えやすいかも',
+};
+function colorWord(total){ return total>=90?'プロみたい!': total>=75?'いい感じ': total>=60?'OK':'ちょっと見にくいかも'; }
+
+// 色2つ(hex)から点数を出す。100点満点 = 読みやすさ40 + 色の相性35 + トーンのそろい25
+function scoreHex(bgHex, mainHex){
+  const bg=toOklch(bgHex), mn=toOklch(mainHex);
+  // 1. 読みやすさ: 白い文字×メイン(25) と 背景×メイン(15)
+  const white=contrastRatio(mainHex,'#FFFFFF'), onBg=contrastRatio(bgHex,mainHex);
+  const blocked = white<3;
+  const s1 = white>=4.5?25 : white>=3?25*(white-3)/1.5 : 0;
+  const s2 = onBg>=3?15 : onBg>=1.5?15*(onBg-1.5)/1.5 : 0;
+  const read = Math.round(s1+s2);
+  const readPart = {key:'read', label:'読みやすさ', score:read, max:40,
+    mark: blocked?'ng': read>=36?'ok': read>=24?'mid':'ng',
+    reason: blocked?COLOR_REASONS.read_block: (s1<25&&25-s1>=15-s2)?COLOR_REASONS.read_white: s2<15?COLOR_REASONS.read_bg: s1<25?COLOR_REASONS.read_white: COLOR_REASONS.read_ok};
+  // 2. 色の相性: 色相のはなれ方(背景がほぼ無彩色なら、どれとも合う)
+  let harmony, hmark, hreason;
+  if(bg.C<0.0135){ harmony=32; hmark='ok'; hreason=COLOR_REASONS.h_neutral; }
+  else {
+    let d=Math.abs(bg.h-mn.h); if(d>180) d=360-d;
+    if(d<=20){ harmony=35; hmark='ok'; hreason=COLOR_REASONS.h_same; }
+    else if(d<=50){ harmony=33; hmark='ok'; hreason=COLOR_REASONS.h_near; }
+    else if(d>=150){ harmony=31; hmark='ok'; hreason=COLOR_REASONS.h_opposite; }
+    else if(d>=110&&d<=135){ harmony=22; hmark='mid'; hreason=COLOR_REASONS.h_triad; }
+    else { harmony=5; hmark='ng'; hreason=COLOR_REASONS.h_clash; }
+  }
+  // 3. トーンのそろい: あざやかさ・明るさのバランス
+  const pen=[];
+  if(bg.C>0.025&&mn.C>0.15) pen.push([12,COLOR_REASONS.t_vivid]);
+  if(bg.C>0.03) pen.push([8,COLOR_REASONS.t_bgstrong]);
+  if(bg.L-mn.L<0.35) pen.push([10,COLOR_REASONS.t_close]);
+  // あたたかい色(赤〜黄)とつめたい色(青緑〜紫)がまざる。背景に色みがあるときだけ
+  const warm=h=>h<110||h>=330, cool=h=>h>=150&&h<300;
+  if(bg.C>=0.0135 && ((warm(bg.h)&&cool(mn.h))||(cool(bg.h)&&warm(mn.h)))) pen.push([12,COLOR_REASONS.t_temp]);
+  const tone=Math.max(0,25-pen.reduce((a,p)=>a+p[0],0));
+  pen.sort((a,b)=>b[0]-a[0]);
+  const tonePart={key:'tone', label:'トーンのそろい', score:tone, max:25,
+    mark: tone>=20?'ok': tone>=12?'mid':'ng', reason: pen.length?pen[0][1]:COLOR_REASONS.t_ok};
+  const parts=[readPart, {key:'harmony', label:'色の相性', score:harmony, max:35, mark:hmark, reason:hreason}, tonePart];
+  const total=parts.reduce((a,p)=>a+p.score,0);
+  return {total, word:colorWord(total), blocked, ok:!blocked&&total>=60, parts};
+}
+function swatchHex(list,id){ return (list.find(s=>s.id===id)||{}).hex; }
+function scoreCombo(bgId, mainId){ return scoreHex(swatchHex(BG_SWATCHES,bgId), swatchHex(MAIN_SWATCHES,mainId)); }
+// NGのときのおすすめ: 片方はそのままで、もう片方を変えたときの合格上位3つずつ
+function recommend(bgId, mainId){
+  const top=list=>list.filter(x=>x.ok).sort((a,b)=>b.total-a.total).slice(0,3).map(({id,total})=>({id,total}));
+  return {
+    mains: top(MAIN_SWATCHES.filter(s=>s.id!==mainId).map(s=>({id:s.id, ...scoreCombo(bgId,s.id)}))),
+    bgs:   top(BG_SWATCHES.filter(s=>s.id!==bgId).map(s=>({id:s.id, ...scoreCombo(s.id,mainId)}))),
+  };
+}
+/* ==== COLOR-CORE END ==== */
 // 記録日数・連続記録に数える記録(「残高あわせ」は数えない)
 const isRecord = tx => tx.type!=='adjust';
 // カテゴリーごとの色を固定(月によって表示される項目が変わっても同じ色になるように)
