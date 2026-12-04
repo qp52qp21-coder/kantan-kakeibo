@@ -613,7 +613,36 @@ function recommend(bgId, mainId){
     bgs:   top(BG_SWATCHES.filter(s=>s.id!==bgId).map(s=>({id:s.id, ...scoreCombo(s.id,mainId)}))),
   };
 }
+// 保存されていた色を、使える形にととのえる。保護者はいつもミント。こわれていたらミント
+function resolveTheme(raw, uid){
+  if(uid==='parent') return {...DEFAULT_THEME};
+  if(raw && typeof raw==='object' && swatchHex(BG_SWATCHES,raw.bg) && swatchHex(MAIN_SWATCHES,raw.main)) return {bg:raw.bg, main:raw.main};
+  return {...DEFAULT_THEME};
+}
+// 2色をまぜる(t=0でa、t=1でb)
+function mixHex(a,b,t){ const x=hexRgb(a), y=hexRgb(b); return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('').toUpperCase(); }
+// 選んだ2色から、CSS の変数の値を作る。淡いメイン=メインを白に15%、枠線=背景にメインを12%
+function themeVars(theme){
+  const bg=swatchHex(BG_SWATCHES,theme.bg), main=swatchHex(MAIN_SWATCHES,theme.main);
+  return {'--bg':bg, '--accent':main, '--accent-soft':mixHex('#FFFFFF',main,0.15), '--line':mixHex(bg,main,0.12)};
+}
 /* ==== COLOR-CORE END ==== */
+
+// 色をアプリ全体に反映し、この端末にも覚えておく(次に開いたとき、ちらつかないように)
+function applyTheme(theme){
+  const v=themeVars(theme), root=document.documentElement;
+  Object.entries(v).forEach(([k,val])=>root.style.setProperty(k,val));
+  const meta=document.querySelector('meta[name="theme-color"]'); if(meta) meta.setAttribute('content',v['--bg']);
+  try{ localStorage.setItem('kk-theme', JSON.stringify(theme)); }catch(e){}
+}
+function cssVar(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+// 自分の色を保存して反映(本人だけ。保護者は書き込めない)
+async function saveMyTheme(theme){
+  await db.collection('users').doc(me).set({theme},{merge:true});
+  applyTheme(theme);
+}
+// 起動したらまず、この端末で最後に使った色にする
+(function(){ let raw=null; try{ raw=JSON.parse(localStorage.getItem('kk-theme')||'null'); }catch(e){} try{ applyTheme(resolveTheme(raw,null)); }catch(e){} })();
 // 記録日数・連続記録に数える記録(「残高あわせ」は数えない)
 const isRecord = tx => tx.type!=='adjust';
 // カテゴリーごとの色を固定(月によって表示される項目が変わっても同じ色になるように)
@@ -766,7 +795,7 @@ function showLoadError(){
     '<div style="padding:48px 32px;text-align:center;font-family:sans-serif;color:#1F2933">'
     +'<p style="font-size:18px;font-weight:700;margin-bottom:8px">読み込みに失敗したよ</p>'
     +'<p style="font-size:14px;color:#6B7480;margin-bottom:24px">電波の良い場所でもう一度試してみてね</p>'
-    +'<button onclick="location.reload()" style="padding:12px 28px;border:none;border-radius:12px;background:#4E8A6C;color:#fff;font-size:16px;font-weight:700">再読み込み</button>'
+    +'<button onclick="location.reload()" style="padding:12px 28px;border:none;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;font-weight:700">再読み込み</button>'
     +'</div>';
 }
 boot();
@@ -857,6 +886,7 @@ $('#btn-logout').onclick=async()=>{
 function enterApp(uid){
   me = uid;
   const isParent = uid==='parent';
+  if(isParent) applyTheme(resolveTheme(null,'parent'));
   $('#app-who').textContent = usersMeta[uid].name + (isParent?'(閲覧のみ)':'');
   showScreen('#scr-app');
 
@@ -885,7 +915,9 @@ function enterApp(uid){
       $('#set-cash').value=s.initCash??''; $('#set-other').value=s.initOther??'';
       if(s.notifyTime) $('#set-notify').value=s.notifyTime;
       checkReminder(s.notifyTime);
-    });
+      applyTheme(resolveTheme(s.theme, uid));
+      if(typeof renderColorCard==='function') renderColorCard();
+    }).catch(()=>{}); // 読めないときは今の色のまま進む
   }
   initInputUI();
   curMonth = new Date();
@@ -1305,7 +1337,7 @@ async function renderSummary(){
   barChart=new Chart($('#chart-bar'),{
     type:'bar',
     data:{labels,datasets:[
-      {label:'収入',data:inData,backgroundColor:'#4E8A6C'},
+      {label:'収入',data:inData,backgroundColor:cssVar('--accent')||'#4E8A6C'},
       {label:'支出',data:exData,backgroundColor:'#C6D9CC'}
     ]},
     options:{plugins:{legend:{position:'bottom',labels:{boxWidth:14,font:{size:13}}}},
