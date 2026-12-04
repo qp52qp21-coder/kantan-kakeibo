@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#BFE0CD">
+<title>かんたん家計簿のおしらせ(1.6.0)</title>
+<style>
+:root{--ink:#374440;--soft:#7F8F86;--bg:#F0F6F1;--card:#FFFFFF;--line:#DCEBE0;--accent:#4E8A6C;--accent-soft:#E2F0E8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.8;padding-bottom:env(safe-area-inset-bottom)}
+.wrap{max-width:520px;margin:0 auto;padding:20px 16px 40px}
+.tag{display:inline-block;background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:700;border-radius:999px;padding:2px 12px}
+h1{font-size:23px;line-height:1.5;margin:10px 0 4px}
+.sub{color:var(--soft);font-size:14px}
+.seg{display:flex;background:var(--accent-soft);border-radius:14px;padding:4px;margin:18px 0 16px;position:sticky;top:8px;z-index:5}
+.seg button{flex:1;border:none;background:none;font:inherit;font-weight:700;color:var(--soft);padding:10px;border-radius:10px;cursor:pointer}
+.seg button.on{background:var(--card);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+.card h2{font-size:18px;margin-bottom:8px}
+.big{font-size:20px;font-weight:700;line-height:1.6}
+.ok{color:var(--accent)}
+.themes{display:flex;gap:10px;justify-content:center;margin:14px 0 6px;flex-wrap:wrap}
+.th{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px;font-weight:700}
+.th i{display:block;width:54px;height:54px;border-radius:50%;border:1px solid var(--line);position:relative}
+.th i b{position:absolute;right:-4px;bottom:-4px;width:26px;height:26px;border-radius:50%;border:2px solid #fff}
+ol.steps{list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding-left:40px;margin:12px 0}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center}
+.shot{display:block;width:72%;max-width:300px;margin:12px auto 4px;border-radius:16px;border:1px solid var(--line)}
+.cap{text-align:center;color:var(--soft);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}
+th,td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-size:13px;font-weight:600}
+td.w{white-space:nowrap;font-weight:700}
+.note{background:var(--accent-soft);border-radius:14px;padding:12px 14px;font-size:15px}
+.btn{display:block;text-align:center;background:var(--accent);color:#fff;text-decoration:none;font-weight:700;border-radius:14px;padding:14px;margin-top:6px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="tag">おしらせ ・ 1.6.0</span>
+  <h1>アプリの色を<br>自分で選べるように<br>なりました！！</h1>
+  <p class="sub">かんたん家計簿の新しい機能です</p>
+
+  <div class="seg" role="tablist">
+    <button type="button" class="on" data-v="short" role="tab" aria-selected="true">みじかく</button>
+    <button type="button" data-v="long" role="tab" aria-selected="false">くわしく</button>
+  </div>
+
+  <!-- ===== みじかく ===== -->
+  <section id="v-short">
+    <div class="card">
+      <p class="big">設定タブの「じぶんの色」で、<br>背景とボタンの色を変えられます。</p>
+      <div class="themes" aria-label="おすすめの組み合わせ">
+        <span class="th"><i style="background:#F0F6F1"><b style="background:#4E8A6C"></b></i>ミント</span>
+        <span class="th"><i style="background:#FCEEF2"><b style="background:#B5446E"></b></i>さくら</span>
+        <span class="th"><i style="background:#EAF2FC"><b style="background:#24407A"></b></i>そら</span>
+      </div>
+      <p style="margin-top:10px">組み合わせに点数が出ます。60点以上なら使えるよ。</p>
+    </div>
+    <p class="cap">点数のしくみは、上の「くわしく」を見てね</p>
+  </section>
+
+  <!-- ===== くわしく ===== -->
+  <section id="v-long" hidden>
+    <div class="card">
+      <h2>なにが変わったの?</h2>
+      <p>設定タブのいちばん上に「じぶんの色」ができました。<b>背景</b>と<b>メインの色</b>(ボタンや選んだところの色)を、色見本から選べます。</p>
+      <p>みづきとはづきで、別々の色にできるよ。</p>
+    </div>
+
+    <div class="card">
+      <h2>やり方</h2>
+      <ol class="steps">
+        <li><b>設定</b>タブを開く</li>
+        <li>おすすめ(ミント・さくら・そら)を押すか、<b>背景</b>と<b>メイン</b>の丸を1つずつ押す</li>
+        <li>みほんと点数を見る</li>
+        <li><b>「この色にする」</b>を押したら完了</li>
+      </ol>
+      <img class="shot" src="../変更の記録/img/v160-summary2.jpg" alt="設定タブのじぶんの色。さくらを選んで100点になっているところ" loading="lazy">
+      <p class="cap">さくらを選んだところ(見本です)</p>
+    </div>
+
+    <div class="card">
+      <h2>点数のしくみ</h2>
+      <p>100点満点で、3つの見方で点が付きます。それぞれ理由も出るよ。</p>
+      <table>
+        <tr><th>見方</th><th>見ているところ</th></tr>
+        <tr><td class="w">読みやすさ 40</td><td>ボタンの白い文字が読めるか、背景から見分けられるか</td></tr>
+        <tr><td class="w">色の相性 35</td><td>背景とメインの色の組み合わせ</td></tr>
+        <tr><td class="w">トーン 25</td><td>明るさやあざやかさのバランス</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>色の相性のコツ</h2>
+      <table>
+        <tr><td class="w">同じ系統・となりの色</td><td>まとまって見える</td></tr>
+        <tr><td class="w">反対の色</td><td>メインの色がよく目立つ</td></tr>
+        <tr><td class="w">中途半端な色</td><td>ぶつかって見えやすい</td></tr>
+      </table>
+      <p class="note" style="margin-top:12px">背景が しろ・きなり・グレー なら、どの色とも合います。</p>
+    </div>
+
+    <div class="card">
+      <h2>60点より低いときは?</h2>
+      <p>その組み合わせは使えません。かわりに<b>「この色ならOKだよ」</b>とおすすめの色が出るので、押してみてね。</p>
+    </div>
+
+    <div class="card">
+      <h2>新しい画面が出ないときは</h2>
+      <p>設定タブの「アプリについて」を見てね。<b>1.6.0</b> ならOK。ちがうときは、そこから新しい版を読みこんでください。</p>
+    </div>
+  </section>
+
+  <a class="btn" href="../../">かんたん家計簿をひらく</a>
+</div>
+<script>
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.seg button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-selected',x===b)});
+  document.getElementById('v-short').hidden=b.dataset.v!=='short';
+  document.getElementById('v-long').hidden=b.dataset.v!=='long';
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+if(location.hash==='#long') document.querySelector('[data-v="long"]').click();
+</script>
+</body>
+</html>
