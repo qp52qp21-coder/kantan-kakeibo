@@ -63,6 +63,24 @@ input,select,textarea{font:inherit;color:inherit}
 }
 .btn.ghost{background:transparent;color:var(--ink-soft);font-weight:500;margin-top:8px}
 .btn:disabled{opacity:.4}
+.cc-label{font-size:13px;color:var(--ink-soft);font-weight:600;margin:10px 0 6px}
+.cc-sw{display:flex;flex-wrap:wrap;gap:8px}
+.cc-sw button{width:34px;height:34px;border-radius:50%;border:1px solid #C9D2CD;position:relative}
+.cc-sw button.on{outline:3px solid var(--ink);outline-offset:2px}
+.cc-sw button small{position:absolute;left:50%;top:100%;transform:translateX(-50%);font-size:11px;color:var(--ink-soft);white-space:nowrap}
+.cc-sw.reco{gap:14px 10px;margin-bottom:16px}
+.cc-name{font-size:13px;color:var(--ink-soft);margin:10px 0 0}
+.cc-preview{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px}
+.cc-preview .chips{margin-bottom:0}
+.cc-preview .btn{margin-top:10px;padding:10px;font-size:15px;text-align:center}
+.cc-score{margin-top:12px;font-size:15px}
+.cc-score b{font-size:30px}
+.cc-parts{list-style:none;margin-top:6px}
+.cc-parts li{display:flex;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.5}
+.cc-parts .mk{flex:none;width:18px;font-weight:700}
+.cc-parts .mk.ng{color:#B00020}
+.cc-parts .pt{flex:none;margin-left:auto;font-weight:700;padding-left:8px}
+.cc-reco{background:var(--accent-soft);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:14px}
 .field{margin-bottom:14px}
 .field label{display:block;font-size:13px;color:var(--ink-soft);margin-bottom:4px;font-weight:600}
 .field input,.field select{
@@ -401,6 +419,24 @@ canvas{max-width:100%}
 
     <!-- 設定ページ -->
     <section class="page" id="page-settings">
+      <div class="card" id="color-card">
+        <h3>じぶんの色</h3>
+        <div class="cc-label">おすすめ</div>
+        <div class="chips" id="cc-themes"></div>
+        <div class="cc-label">背景</div>
+        <div class="cc-sw" id="cc-bgs"></div>
+        <div class="cc-label">メイン(ボタンや選んだところの色)</div>
+        <div class="cc-sw" id="cc-mains"></div>
+        <p class="cc-name" id="cc-name"></p>
+        <div class="cc-preview" id="cc-preview">
+          <div class="chips"><button type="button" class="on" tabindex="-1">食費</button><button type="button" tabindex="-1">交通費</button></div>
+          <div class="btn" aria-hidden="true">記録する</div>
+        </div>
+        <div class="cc-score"><b id="cc-total"></b> 点 <span id="cc-word"></span></div>
+        <ul class="cc-parts" id="cc-parts"></ul>
+        <div class="cc-reco" id="cc-reco" hidden></div>
+        <button class="btn" id="cc-save">この色にする</button>
+      </div>
       <div class="card">
         <h3>残高の初期値(円)</h3>
         <div class="field"><label>SBIネット銀行</label><input id="set-sbi" inputmode="numeric"></div>
@@ -916,12 +952,80 @@ function enterApp(uid){
       if(s.notifyTime) $('#set-notify').value=s.notifyTime;
       checkReminder(s.notifyTime);
       applyTheme(resolveTheme(s.theme, uid));
-      if(typeof renderColorCard==='function') renderColorCard();
+      renderColorCard(true);
     }).catch(()=>{}); // 読めないときは今の色のまま進む
   }
   initInputUI();
   curMonth = new Date();
 }
+
+/* ================= じぶんの色 ================= */
+let colorDraft = null, colorSaving = false;
+function swatchBtn(list, id, selected, onPick, label){
+  const sw=list.find(x=>x.id===id);
+  const b=document.createElement('button'); b.type='button';
+  b.style.background=sw.hex; b.setAttribute('aria-label',sw.name); b.title=sw.name;
+  if(selected) b.classList.add('on');
+  if(label!==undefined){ const sm=document.createElement('small'); sm.textContent=label; b.appendChild(sm); }
+  b.onclick=onPick; return b;
+}
+function renderColorCard(reset){
+  const card=$('#color-card'); if(!card) return;
+  if(me==='parent'){ card.style.display='none'; return; }
+  card.style.display='';
+  if(reset || !colorDraft){ let raw=null; try{ raw=JSON.parse(localStorage.getItem('kk-theme')||'null'); }catch(e){} colorDraft=resolveTheme(raw, me); }
+  const d=colorDraft, pick=t=>{ colorDraft={...t}; renderColorCard(); };
+  // おすすめ(テーマ)
+  const tb=$('#cc-themes'); tb.innerHTML='';
+  THEMES.forEach(t=>tb.appendChild(chip(t.name+' '+scoreCombo(t.bg,t.main).total+'点', ()=>pick(t))));
+  $$('#cc-themes button').forEach((b,i)=>b.classList.toggle('on', THEMES[i].bg===d.bg && THEMES[i].main===d.main));
+  // 色見本
+  const bb=$('#cc-bgs'); bb.innerHTML='';
+  BG_SWATCHES.forEach(sw=>bb.appendChild(swatchBtn(BG_SWATCHES, sw.id, sw.id===d.bg, ()=>pick({bg:sw.id, main:d.main}))));
+  const mb=$('#cc-mains'); mb.innerHTML='';
+  MAIN_SWATCHES.forEach(sw=>mb.appendChild(swatchBtn(MAIN_SWATCHES, sw.id, sw.id===d.main, ()=>pick({bg:d.bg, main:sw.id}))));
+  $('#cc-name').textContent='背景: '+BG_SWATCHES.find(x=>x.id===d.bg).name+' / メイン: '+MAIN_SWATCHES.find(x=>x.id===d.main).name;
+  // みほん(この部分だけ色を変える)
+  const pv=$('#cc-preview'); Object.entries(themeVars(d)).forEach(([k,v])=>pv.style.setProperty(k,v));
+  // 点数と理由
+  const r=scoreCombo(d.bg, d.main);
+  $('#cc-total').textContent=r.total; $('#cc-word').textContent=r.word;
+  const ul=$('#cc-parts'); ul.innerHTML='';
+  r.parts.forEach(p=>{
+    const li=document.createElement('li');
+    const mk=document.createElement('span'); mk.className='mk '+p.mark; mk.textContent=p.mark==='ok'?'✔':p.mark==='mid'?'△':'✕';
+    const tx=document.createElement('span'); tx.innerHTML='<b></b><br>'; tx.querySelector('b').textContent=p.label; tx.append(p.reason);
+    const pt=document.createElement('span'); pt.className='pt'; pt.textContent=p.score+'/'+p.max;
+    li.append(mk,tx,pt); ul.appendChild(li);
+  });
+  // NGのときは止めて、おすすめの色を出す
+  const reco=$('#cc-reco'); reco.innerHTML='';
+  if(!r.ok){
+    const rc=recommend(d.bg, d.main);
+    const head=document.createElement('p'); head.innerHTML='<b>この色ならOKだよ</b>'; reco.appendChild(head);
+    if(rc.mains.length){
+      const l=document.createElement('div'); l.className='cc-label'; l.textContent='メインを変えるなら'; reco.appendChild(l);
+      const row=document.createElement('div'); row.className='cc-sw reco';
+      rc.mains.forEach(x=>row.appendChild(swatchBtn(MAIN_SWATCHES, x.id, false, ()=>pick({bg:d.bg, main:x.id}), x.total+'点')));
+      reco.appendChild(row);
+    }
+    if(rc.bgs.length){
+      const l=document.createElement('div'); l.className='cc-label'; l.textContent='背景を変えるなら'; reco.appendChild(l);
+      const row=document.createElement('div'); row.className='cc-sw reco';
+      rc.bgs.forEach(x=>row.appendChild(swatchBtn(BG_SWATCHES, x.id, false, ()=>pick({bg:x.id, main:d.main}), x.total+'点')));
+      reco.appendChild(row);
+    }
+  }
+  reco.hidden=r.ok;
+  $('#cc-save').disabled = !r.ok || colorSaving;
+}
+$('#cc-save').onclick=async()=>{
+  const d=colorDraft; if(!d || colorSaving || !scoreCombo(d.bg,d.main).ok) return;
+  colorSaving=true; $('#cc-save').disabled=true;
+  try{ await saveMyTheme(d); toast('じぶんの色にしたよ!'); }
+  catch(e){ toast('保存できなかったよ。電波の良い場所でもう一度ためしてね'); }
+  finally{ colorSaving=false; renderColorCard(); }
+};
 
 /* ================= タブ ================= */
 function switchPage(p){
@@ -929,6 +1033,7 @@ function switchPage(p){
   $$('.page').forEach(pg=>pg.classList.toggle('on',pg.id==='page-'+p));
   $('#mic-fab').style.display = (p==='input' && me!=='parent') ? 'flex':'none';
   if(p==='summary'||p==='history') refreshAll();
+  if(p==='settings') renderColorCard(true);
 }
 $$('#tabs button').forEach(b=>b.onclick=()=>switchPage(b.dataset.page));
 
