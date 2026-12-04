@@ -325,7 +325,9 @@ canvas{max-width:100%}
           <div class="chips" id="in-methods"></div>
         </div>
         <div id="in-transfer-wrap" style="display:none">
-          <h3>SBIネット銀行から</h3>
+          <h3>どこから</h3>
+          <div class="chips" id="in-transfer-from"></div>
+          <h3>どこへ</h3>
           <div class="chips" id="in-transfer-to"></div>
         </div>
         <div class="field"><label>日付</label><input type="date" id="in-date"></div>
@@ -443,7 +445,7 @@ canvas{max-width:100%}
 /* ================= バージョン =================
    リリースのたびに上げる。sw.js の VERSION と必ず同じにする(docs/更新履歴.md にも書く)
    形式: 大きな変更.機能追加.小さな修正 */
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 
 /* ================= Firebase ================= */
 const firebaseConfig = {
@@ -516,7 +518,7 @@ let usersMeta = null;          // {t1:{name,pin}, t2:{name,pin}, parent:{name,pi
 let me = null;                 // 't1' | 't2' | 'parent'
 let viewTarget = 't1';         // 親の閲覧対象 't1'|'t2'
 let inputType = 'expense';
-let selCat = null, selMethod = null, selTransferTo = null;
+let selCat = null, selMethod = null, selTransferFrom = 'sbi', selTransferTo = null;
 let txCache = {t1:[], t2:[], t3:[]};  // 取引キャッシュ
 let unsubs = [];
 let curMonth = new Date();     // 集計表示中の月
@@ -777,7 +779,7 @@ $$('#tabs button').forEach(b=>b.onclick=()=>switchPage(b.dataset.page));
 function chip(label,onSel){ const b=document.createElement('button'); b.textContent=label; b.onclick=()=>onSel(b); return b; }
 function initInputUI(){
   $('#in-date').value = todayStr();
-  renderCats(); renderMethods(); renderTransferTo();
+  renderCats(); renderMethods(); renderTransferFrom(); renderTransferTo();
 }
 function renderCats(){
   const list = inputType==='income'?CATS_INCOME:CATS_EXPENSE;
@@ -789,10 +791,23 @@ function renderMethods(){
   const list = inputType==='income'?ACCOUNTS:METHODS;
   list.forEach(m=>box.appendChild(chip(m.label,b=>{ selMethod=m.id; $$('#in-methods button').forEach(x=>x.classList.toggle('on',x===b)); })));
 }
+// 振替元は6つの口座から選ぶ(はじめはSBI)。振替先は振替元以外の口座＋ちょきん
+function renderTransferFrom(){
+  const box=$('#in-transfer-from'); box.innerHTML='';
+  ACCOUNTS.forEach(a=>{
+    const b=chip(a.label+' から',b=>{
+      selTransferFrom=a.id; $$('#in-transfer-from button').forEach(x=>x.classList.toggle('on',x===b));
+      renderTransferTo();
+    });
+    if(a.id===selTransferFrom) b.classList.add('on');
+    box.appendChild(b);
+  });
+}
 function renderTransferTo(){
   const box=$('#in-transfer-to'); box.innerHTML=''; selTransferTo=null;
-  [...ACCOUNTS.filter(a=>a.id!=='sbi'), SAVING].forEach(a=>box.appendChild(chip(a.label+' へ',b=>{ selTransferTo=a.id; $$('#in-transfer-to button').forEach(x=>x.classList.toggle('on',x===b)); })));
+  [...ACCOUNTS.filter(a=>a.id!==selTransferFrom), SAVING].forEach(a=>box.appendChild(chip(a.label+' へ',b=>{ selTransferTo=a.id; $$('#in-transfer-to button').forEach(x=>x.classList.toggle('on',x===b)); })));
 }
+function transferLabel(tx){ return (tx.from==='sbi'?'SBI':accLabel(tx.from))+' → '+accLabel(tx.to); }
 $$('#type-seg button').forEach(b=>b.onclick=()=>{
   inputType=b.dataset.type;
   $$('#type-seg button').forEach(x=>x.classList.toggle('on',x===b));
@@ -811,7 +826,7 @@ $('#in-save').onclick = async ()=>{
   let data;
   if(inputType==='transfer'){
     if(!selTransferTo){ toast('振替先を選んでね'); return; }
-    data={type:'transfer',amount,from:'sbi',to:selTransferTo,date,memo};
+    data={type:'transfer',amount,from:selTransferFrom,to:selTransferTo,date,memo};
   } else {
     if(!selCat){ toast('カテゴリーを選んでね'); return; }
     if(!selMethod){ toast(inputType==='income'?'受け取り先を選んでね':'支払い方法を選んでね'); return; }
@@ -1000,7 +1015,7 @@ function renderHistory(){
     }
     const el=document.createElement('div'); el.className='tx';
     const methodLabel = tx.type==='transfer'
-      ? 'SBI → '+accLabel(tx.to)
+      ? transferLabel(tx)
       : accLabel(tx.method);
     const cat = tx.type==='transfer'?'振替':tx.type==='adjust'?'残高あわせ':tx.category;
     // メモは自由入力なので textContent で入れる(HTMLとして解釈させない)
@@ -1227,7 +1242,7 @@ $('#adj-save').onclick=async()=>{
 /* ================= Excel出力 ================= */
 function txToRow(tx, owner){
   const methodLabel = tx.type==='transfer'
-    ? 'SBI → '+accLabel(tx.to)
+    ? transferLabel(tx)
     : accLabel(tx.method);
   const typeLabel = tx.type==='income'?'収入':tx.type==='expense'?'支出':tx.type==='adjust'?'残高あわせ':'振替';
   const row = {
