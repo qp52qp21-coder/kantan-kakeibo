@@ -34,6 +34,7 @@ docs/変更の記録/index.html  版ごとの画面キャプチャ付きの記�
 scripts/capture-demo.js    キャプチャ用のサンプルデータ（どの版にも同じ金額を入れて撮るため）
 docs/oshirase/v<版>.html   お子さん向けのおしらせページ（版ごと。v150.html がひな形）
 .claude/skills/kodomo-oshirase/  おしらせ（LINE文＋HTML）を作る手順のスキル
+AGENTS.md                 Antigravity など Claude Code 以外のAI向けの入口（CLAUDE.md を読むよう案内し、このPCの約束ごとを書き写してある）
 ```
 
 ## 使っているサービス一覧
