@@ -30,6 +30,7 @@ docs/更新履歴.md       版ごとの変更点（版の付け方もここ）
 docs/作業記録.md       作業の記録
 scripts/check-version.js  版の食い違いチェック（node で実行。アプリ本体には不要）
 scripts/test-colors.js    色えらびの点数計算のテスト（node で実行）
+scripts/test-pin.js       暗証番号の点検のテスト（node で実行）
 docs/変更の記録/index.html  版ごとの画面キャプチャ付きの記録（くらべる機能つき）。画像は docs/変更の記録/img/
 scripts/capture-demo.js    キャプチャ用のサンプルデータ（どの版にも同じ金額を入れて撮るため）
 docs/oshirase/v<版>.html   お子さん向けのおしらせページ（版ごと。v150.html がひな形）
@@ -71,7 +72,7 @@ AGENTS.md                 Antigravity など Claude Code 以外のAI向けの入
   入力・履歴・集計はt1/t2と同じように使えるが、**保護者モードの閲覧対象には含まれない**（`enterApp()`内で保護者が監視するのは`['t1','t2']`固定）。
   **保護者(とみぃ)としてログイン済みの状態で**URL末尾に`#add-tomio`を付けると出てくる専用画面（`#scr-addt3`）から、
   本人が暗証番号を入力して1回だけ作成できる（未ログインの誰でも開けないよう`routeByAuth()`でuid==='parent'を確認している）
-- **画面上は「名前を選ぶ＋4桁の暗証番号」だけ**。裏側でメールアドレスとパスワードに変換している
+- **画面上は「名前を選ぶ＋暗証番号」だけ**(新しく決める番号は8〜12桁。`pinProblem()`。1.7.0より前に決めた4桁でも、変えるまではログインできる)。裏側でメールアドレスとパスワードに変換している
 
 ```js
 function authEmail(uidKey){ return uidKey+'@kantan-kakeibo.local'; }
@@ -98,21 +99,22 @@ service cloud.firestore {
     match /meta/users {
       allow read: if true;
       allow create: if !exists(/databases/$(database)/documents/meta/users);
-      allow update: if request.auth != null;
+      allow update: if request.auth != null &&
+        request.auth.token.email == 'parent@kantan-kakeibo.local';
     }
 
     match /users/{uid} {
       allow read: if request.auth != null &&
         (request.auth.token.email == uid + '@kantan-kakeibo.local' ||
          request.auth.token.email == 'parent@kantan-kakeibo.local');
-      allow write: if request.auth != null &&
+      allow write: if uid in ['t1', 't2', 't3'] && request.auth != null &&
         request.auth.token.email == uid + '@kantan-kakeibo.local';
 
       match /tx/{txId} {
         allow read: if request.auth != null &&
           (request.auth.token.email == uid + '@kantan-kakeibo.local' ||
            request.auth.token.email == 'parent@kantan-kakeibo.local');
-        allow write: if request.auth != null &&
+        allow write: if uid in ['t1', 't2', 't3'] && request.auth != null &&
           request.auth.token.email == uid + '@kantan-kakeibo.local';
       }
     }
@@ -121,6 +123,7 @@ service cloud.firestore {
 ```
 
 要点は「**本人だけが書き込める。保護者は全員のデータを読めるが書けない**」。
+`meta/users`(名簿)を書きかえられるのは保護者だけ。`users/` に書けるのは t1・t2・t3 だけ(知らない人が勝手に作ったアカウントや保護者は書けない)。
 `meta/users` の read が `true` なのは、ログイン画面に名前を出すために未ログイン状態で読む必要があるため。
 
 ### 4. index.html に埋め込むFirebase設定
@@ -171,9 +174,10 @@ const SAVING = {id:'saving', label:'ちょきん(べつの口座)'};
 
 ## 主要な機能
 
-1. **初期設定** — 初回起動時のみ。ふたご2人＋保護者の名前と4桁暗証番号を決め、
+1. **初期設定** — 初回起動時のみ。ふたご2人＋保護者の名前と暗証番号(8〜12桁)を決め、
    Firebase Authのアカウント3つを作成し、`meta/users` を書き込む
-2. **ログイン** — 名前のカードを選び、4桁の暗証番号を入れる。裏でFirebase Authにサインイン
+2. **ログイン** — 名前のカードを選び、暗証番号を入れる。裏でFirebase Authにサインイン。
+   ログイン後は右上の「暗証番号」から自分で変えられる(1.7.0〜。保護者も)
 3. **入力**（支出 / 収入 / 振替の3種）— 金額・カテゴリー・支払い方法・日付・メモ。
    振替は「どこから（6つの口座。はじめはSBI）→ どこへ（振替元以外の口座＋ちょきん）」で記録する（1.5.0〜）。
    現金を口座に入れたときなども振替で記録する（収入にすると集計がずれる）
@@ -221,8 +225,8 @@ const SAVING = {id:'saving', label:'ちょきん(べつの口座)'};
 - **文言は小学生〜中高生にも分かる、やさしい日本語**（「〜だよ」「〜してね」調）。
   記録するたびにランダムで褒め言葉を出す（`praise()`）
 - **保護者は絶対に書き込めない**。UIで隠すだけでなく、Firestoreルールでも禁止する（二重で守る）
-- **リリースのたびに版（バージョン）を必ず上げる**（現在 `1.6.0`）。変える場所は3つ:
-  `index.html` の `APP_VERSION`、`sw.js` の `VERSION`（キャッシュ名 `kakeibo-1.6.0` になる）、`docs/更新履歴.md`。
+- **リリースのたびに版（バージョン）を必ず上げる**（現在 `1.7.0`）。変える場所は3つ:
+  `index.html` の `APP_VERSION`、`sw.js` の `VERSION`（キャッシュ名 `kakeibo-1.7.0` になる）、`docs/更新履歴.md`。
   `node scripts/check-version.js` で食い違いを確認できる。公開後は Git に `v1.1.0` のようなタグを付ける。
   上げ忘れると古いファイルが表示され続ける。いまの版は設定タブ「アプリについて」に表示される
 - **版を公開したら `docs/変更の記録/` にキャプチャを足す**（入力・履歴・集計(上)・集計(下)の4枚）。
@@ -261,8 +265,8 @@ const SAVING = {id:'saving', label:'ちょきん(べつの口座)'};
 
 ## 既知の弱点・改修候補
 
-- 暗証番号は4桁＋固定の接尾辞なので、ソースを読める人には総当たりの余地がある。
-  家族内利用のため許容しているが、外部に広く公開する用途には向かない
+- 1.7.0より前に決めた4桁の暗証番号は、本人が8桁以上に変えるまで総当たりの余地が残る（固定の接尾辞は公開されていて守りにならない）
+- **暗証番号は、記録・資料・コミットのどこにも書かない**（リポジトリは公開で、誰でも読めるため）
 - 熟成中の記録が増えた場合のFirestore読み取り回数（無料枠は1日5万回）
 
 ## 依頼者について

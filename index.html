@@ -54,7 +54,7 @@ input,select,textarea{font:inherit;color:inherit}
 }
 .pin-box{margin-top:20px;text-align:center}
 .pin-box input{
-  width:180px;font-size:28px;letter-spacing:.4em;text-align:center;
+  width:100%;max-width:280px;font-size:26px;letter-spacing:.15em;text-align:center;
   border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card);
 }
 .btn{
@@ -244,22 +244,22 @@ canvas{max-width:100%}
     <div class="hero">
       <div class="mark">👛</div>
       <h1>かんたん家計簿</h1>
-      <p>はじめに、使う人の名前と暗証番号(4桁)を決めてね</p>
+      <p>はじめに、使う人の名前と暗証番号(8桁以上の数字)を決めてね</p>
     </div>
     <div class="card">
       <h3>ふたご 1人目</h3>
       <div class="field"><label>名前</label><input id="su-t1-name" placeholder="例: はると"></div>
-      <div class="field"><label>暗証番号(4桁)</label><input id="su-t1-pin" inputmode="numeric" maxlength="4" placeholder="0000"></div>
+      <div class="field"><label>暗証番号(8桁以上の数字)</label><input id="su-t1-pin" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="8桁以上"></div>
     </div>
     <div class="card">
       <h3>ふたご 2人目</h3>
       <div class="field"><label>名前</label><input id="su-t2-name" placeholder="例: ゆうと"></div>
-      <div class="field"><label>暗証番号(4桁)</label><input id="su-t2-pin" inputmode="numeric" maxlength="4" placeholder="0000"></div>
+      <div class="field"><label>暗証番号(8桁以上の数字)</label><input id="su-t2-pin" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="8桁以上"></div>
     </div>
     <div class="card">
       <h3>保護者(閲覧のみ)</h3>
       <div class="field"><label>名前</label><input id="su-p-name" value="とみぃ"></div>
-      <div class="field"><label>暗証番号(4桁)</label><input id="su-p-pin" inputmode="numeric" maxlength="4" placeholder="0000"></div>
+      <div class="field"><label>暗証番号(8桁以上の数字)</label><input id="su-p-pin" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="8桁以上"></div>
     </div>
     <button class="btn" id="su-save">この内容ではじめる</button>
     <div class="err" id="su-err"></div>
@@ -277,7 +277,7 @@ canvas{max-width:100%}
     <div id="login-users"></div>
     <div class="pin-box" id="pin-box" style="display:none">
       <p id="pin-for" style="font-weight:600;margin-bottom:8px"></p>
-      <input id="pin-input" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off">
+      <input id="pin-input" inputmode="numeric" maxlength="12" placeholder="••••" autocomplete="off">
       <button class="btn" id="pin-go">ログイン</button>
       <button class="btn ghost" id="pin-back">もどる</button>
       <div class="err" id="login-err"></div>
@@ -296,10 +296,29 @@ canvas{max-width:100%}
     <div class="card">
       <h3>お試しアカウント</h3>
       <div class="field"><label>名前</label><input id="addt3-name" value="とみお"></div>
-      <div class="field"><label>暗証番号(4桁)</label><input id="addt3-pin" inputmode="numeric" maxlength="4" placeholder="0000"></div>
+      <div class="field"><label>暗証番号(8桁以上の数字)</label><input id="addt3-pin" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="8桁以上"></div>
     </div>
     <button class="btn" id="addt3-save">このアカウントを作る</button>
     <div class="err" id="addt3-err"></div>
+  </div>
+</div>
+
+<!-- ============ 暗証番号を変える(1.7.0〜。全員が使える) ============ -->
+<div class="screen" id="scr-pin">
+  <div class="container">
+    <div class="hero">
+      <div class="mark">🔑</div>
+      <h1>暗証番号を変える</h1>
+      <p>8桁以上の数字にしてね。誕生日や 12345678 は使えないよ</p>
+    </div>
+    <div class="card">
+      <div class="field"><label>いまの暗証番号</label><input type="password" id="cp-old" inputmode="numeric" maxlength="12" autocomplete="off"></div>
+      <div class="field"><label>新しい暗証番号(8桁以上の数字)</label><input type="password" id="cp-new" inputmode="numeric" maxlength="12" autocomplete="off"></div>
+      <div class="field"><label>もう一度、新しい暗証番号</label><input type="password" id="cp-new2" inputmode="numeric" maxlength="12" autocomplete="off"></div>
+    </div>
+    <button class="btn" id="cp-save">この番号に変える</button>
+    <button class="btn ghost" id="cp-back">もどる</button>
+    <div class="err" id="cp-err"></div>
   </div>
 </div>
 
@@ -310,7 +329,10 @@ canvas{max-width:100%}
       <h2 id="app-title">かんたん家計簿</h2>
       <div class="who" id="app-who"></div>
     </div>
-    <button class="logout" id="btn-logout">ログアウト</button>
+    <div style="display:flex;gap:16px">
+      <button class="logout" id="btn-pin">暗証番号</button>
+      <button class="logout" id="btn-logout">ログアウト</button>
+    </div>
   </header>
   <main>
 
@@ -481,7 +503,7 @@ canvas{max-width:100%}
 /* ================= バージョン =================
    リリースのたびに上げる。sw.js の VERSION と必ず同じにする(docs/更新履歴.md にも書く)
    形式: 大きな変更.機能追加.小さな修正 */
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.7.0';
 
 /* ================= Firebase ================= */
 const firebaseConfig = {
@@ -499,9 +521,23 @@ const auth = firebase.auth();
 try{ db.enablePersistence({synchronizeTabs:true}).catch(()=>{}); }catch(e){}
 
 // ログイン名(t1/t2/parent)を、Firebase認証用のメールアドレス・パスワードに変換する
-// (画面上は今まで通り「名前選択+4桁の暗証番号」のまま。裏側だけFirebase Authenticationを使う)
+// (画面上は「名前選択+暗証番号」だけ。裏側だけFirebase Authenticationを使う)
 function authEmail(uidKey){ return uidKey+'@kantan-kakeibo.local'; }
 function authPassword(pin){ return pin+'-kk26'; } // Firebaseは6文字以上が必要なため、見えない形で補完
+
+/* ==== PIN-CORE START ==== */
+// 新しく決める暗証番号の点検。問題がなければ ''、あれば画面に出す文を返す。scripts/test-pin.js がここだけを取り出して試す
+// (固定の文字は公開されていて守りにならないので、番号そのものを長く・当てにくくする。ログイン時は使わない=前の4桁でも入れる)
+function pinProblem(pin){
+  if(!/^\d{8,12}$/.test(pin)) return '暗証番号は8桁から12桁の数字で入力してね';
+  if(/^(\d{1,4})\1+$/.test(pin)) return '同じ数字のくり返しは当てられやすいよ。ちがう番号にしてね';
+  const d=[...pin].map(Number);
+  const step=k=>d.every((n,i)=>i===0||n===(d[i-1]+k+10)%10);
+  if(step(1)||step(-1)) return '順番にならんだ数字は当てられやすいよ。ちがう番号にしてね';
+  if(/^(19|20)\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])$/.test(pin)) return '誕生日みたいな番号は当てられやすいよ。ちがう番号にしてね';
+  return '';
+}
+/* ==== PIN-CORE END ==== */
 
 /* ================= 定数 ================= */
 const CATS_EXPENSE = ['食費','コンビニ費','家賃','光熱費','通信費','交通費','交際費','衣服費','趣味娯楽費','教材費','予備費'];
@@ -848,7 +884,8 @@ $('#su-save').onclick = async () => {
   const t2n=$('#su-t2-name').value.trim(), t2p=$('#su-t2-pin').value.trim();
   const pn=$('#su-p-name').value.trim(),   pp=$('#su-p-pin').value.trim();
   if(!t1n||!t2n||!pn){ $('#su-err').textContent='名前をすべて入力してね'; return; }
-  if(![t1p,t2p,pp].every(p=>/^\d{4}$/.test(p))){ $('#su-err').textContent='暗証番号は4桁の数字で入力してね'; return; }
+  const bad=[t1p,t2p,pp].map(pinProblem).find(Boolean);
+  if(bad){ $('#su-err').textContent=bad; return; }
   const btn=$('#su-save'); btn.disabled=true; btn.textContent='設定中…';
   try{
     for(const [uid,pin] of [['t1',t1p],['t2',t2p],['parent',pp]]){
@@ -870,14 +907,22 @@ $('#addt3-save').onclick = async () => {
   const name=$('#addt3-name').value.trim();
   const pin=$('#addt3-pin').value.trim();
   if(!name){ $('#addt3-err').textContent='名前を入力してね'; return; }
-  if(!/^\d{4}$/.test(pin)){ $('#addt3-err').textContent='暗証番号は4桁の数字で入力してね'; return; }
+  const bad=pinProblem(pin);
+  if(bad){ $('#addt3-err').textContent=bad; return; }
   const btn=$('#addt3-save'); btn.disabled=true; btn.textContent='作成中…';
+  const metaRef=db.collection('meta').doc('users');
+  let named=false;
   try{
+    // 名簿を書けるのは保護者だけ。アカウントを作ると t3 に切りかわるので、名簿を先に書く
+    await metaRef.set({t3:{name}}, {merge:true}); named=true;
     await auth.createUserWithEmailAndPassword(authEmail('t3'), authPassword(pin));
-    await db.collection('meta').doc('users').set({t3:{name}}, {merge:true});
     usersMeta.t3={name};
     await auth.signOut();
   }catch(e){
+    // アカウントが作れなかったら、先に書いた名前を取り消す(もう作られているときは残す)
+    if(named && !usersMeta.t3 && e.code!=='auth/email-already-in-use'){
+      await metaRef.update({t3:firebase.firestore.FieldValue.delete()}).catch(()=>{});
+    }
     $('#addt3-err').textContent = e.code==='auth/email-already-in-use' ? 'もう作られているみたい' : '作成に失敗したよ。もう一度試してみてね';
     btn.disabled=false; btn.textContent='このアカウントを作る';
     return;
@@ -913,6 +958,7 @@ $('#pin-go').onclick=async()=>{
   try{
     await auth.signInWithEmailAndPassword(authEmail(pendingUid), authPassword(pin));
     // enterAppはonAuthStateChangedから自動的に呼ばれる
+    if(pin.length<8) toast('右上の「暗証番号」から、8桁以上に変えてね');
   }catch(e){
     $('#login-err').textContent='暗証番号がちがうよ';
   }
@@ -922,6 +968,36 @@ $('#btn-logout').onclick=async()=>{
   await auth.signOut();
   unsubs.forEach(u=>u()); unsubs=[];
   me=null; renderLogin(); $('#pin-box').style.display='none'; showScreen('#scr-login');
+};
+
+/* ================= 暗証番号を変える ================= */
+const CP_FIELDS=['#cp-old','#cp-new','#cp-new2'];
+function clearPinForm(){ CP_FIELDS.forEach(s=>{ $(s).value=''; }); $('#cp-err').textContent=''; }
+$('#btn-pin').onclick=()=>{ clearPinForm(); showScreen('#scr-pin'); };
+$('#cp-back').onclick=()=>{ clearPinForm(); showScreen('#scr-app'); };
+$('#cp-save').onclick=async()=>{
+  const [oldPin,newPin,newPin2]=CP_FIELDS.map(s=>$(s).value.trim());
+  const err=$('#cp-err'); err.textContent='';
+  const bad=pinProblem(newPin);
+  if(bad){ err.textContent=bad; return; }
+  if(newPin!==newPin2){ err.textContent='新しい暗証番号が2つでちがっているよ'; return; }
+  if(newPin===oldPin){ err.textContent='いまと同じ番号だよ。ちがう番号にしてね'; return; }
+  const user=auth.currentUser;
+  if(!user){ showScreen('#scr-login'); return; }
+  const btn=$('#cp-save'); btn.disabled=true;
+  try{
+    // 本人かどうかを、いまの暗証番号でもう一度たしかめてから変える
+    await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email, authPassword(oldPin)));
+    await user.updatePassword(authPassword(newPin));
+    clearPinForm(); showScreen('#scr-app');
+    toast('暗証番号を変えたよ! 次からは新しい番号でログインしてね');
+  }catch(e){
+    err.textContent =
+      ['auth/wrong-password','auth/invalid-credential','auth/invalid-login-credentials'].includes(e.code) ? 'いまの暗証番号がちがうよ'
+      : e.code==='auth/too-many-requests' ? '何度もまちがえたので、少し時間をおいてね'
+      : '変えられなかったよ。電波の良い場所でもう一度試してみてね';
+  }
+  btn.disabled=false;
 };
 
 /* ================= アプリ開始 ================= */
