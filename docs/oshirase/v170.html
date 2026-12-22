@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#BFE0CD">
+<title>かんたん家計簿のおしらせ(1.7.0)</title>
+<style>
+:root{--ink:#374440;--soft:#7F8F86;--bg:#F0F6F1;--card:#FFFFFF;--line:#DCEBE0;--accent:#4E8A6C;--accent-soft:#E2F0E8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.8;padding-bottom:env(safe-area-inset-bottom)}
+.wrap{max-width:520px;margin:0 auto;padding:20px 16px 40px}
+.tag{display:inline-block;background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:700;border-radius:999px;padding:2px 12px}
+h1{font-size:23px;line-height:1.5;margin:10px 0 4px}
+.sub{color:var(--soft);font-size:14px}
+.seg{display:flex;background:var(--accent-soft);border-radius:14px;padding:4px;margin:18px 0 16px;position:sticky;top:8px;z-index:5}
+.seg button{flex:1;border:none;background:none;font:inherit;font-weight:700;color:var(--soft);padding:10px;border-radius:10px;cursor:pointer}
+.seg button.on{background:var(--card);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+.card h2{font-size:18px;margin-bottom:8px}
+.big{font-size:20px;font-weight:700;line-height:1.6}
+.ok{color:var(--accent)}
+.ng{color:#B4532A}
+.flow{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 6px;flex-wrap:wrap}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;font-size:16px;background:var(--card)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.arrow{font-size:22px;color:var(--accent);font-weight:700}
+ol.steps{list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding-left:40px;margin:12px 0}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center}
+.shot{display:block;width:72%;max-width:300px;margin:12px auto 4px;border-radius:16px;border:1px solid var(--line)}
+.cap{text-align:center;color:var(--soft);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}
+th,td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-size:13px;font-weight:600}
+td.w{white-space:nowrap;font-weight:700}
+.note{background:var(--accent-soft);border-radius:14px;padding:12px 14px;font-size:15px}
+.btn{display:block;text-align:center;background:var(--accent);color:#fff;text-decoration:none;font-weight:700;border-radius:14px;padding:14px;margin-top:6px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="tag">おしらせ ・ 1.7.0</span>
+  <h1>暗証番号を<br>新しくしてください</h1>
+  <p class="sub">8桁以上の数字に変えられるようになりました</p>
+
+  <div class="seg" role="tablist">
+    <button type="button" class="on" data-v="short" role="tab" aria-selected="true">みじかく</button>
+    <button type="button" data-v="long" role="tab" aria-selected="false">くわしく</button>
+  </div>
+
+  <!-- ===== みじかく ===== -->
+  <section id="v-short">
+    <div class="card">
+      <p class="big">ログインしたら、右上の<br><span class="ok">「暗証番号」</span>をおして変えてね。</p>
+      <div class="flow">
+        <span class="chip">4桁</span><span class="arrow">→</span><span class="chip on">8桁以上</span>
+      </div>
+      <p style="margin-top:10px">4桁だと、ほかの人に当てられるかもしれないからです。</p>
+    </div>
+    <p class="cap">やり方は、上の「くわしく」を見てね</p>
+  </section>
+
+  <!-- ===== くわしく ===== -->
+  <section id="v-long" hidden>
+    <div class="card">
+      <h2>やり方</h2>
+      <ol class="steps">
+        <li>いつもの暗証番号でログインする</li>
+        <li>右上の<b>「暗証番号」</b>をおす</li>
+        <li>「いまの暗証番号」を入れる</li>
+        <li>新しい番号を2回入れる</li>
+        <li><b>「この番号に変える」</b>をおしておしまい</li>
+      </ol>
+      <img class="shot" src="../変更の記録/img/v170-summary2.jpg" alt="暗証番号を変える画面" loading="lazy">
+      <p class="cap">この画面で変えます</p>
+    </div>
+
+    <div class="card">
+      <h2>使えない番号</h2>
+      <table>
+        <tr><th>こんな番号</th><th>れい</th></tr>
+        <tr><td>同じ数字のくり返し</td><td class="w">11111111</td></tr>
+        <tr><td>順番にならんだ数字</td><td class="w">12345678</td></tr>
+        <tr><td>誕生日みたいな番号</td><td class="w">20100401</td></tr>
+      </table>
+      <p class="note" style="margin-top:12px">ほかのアプリやスマホと同じ番号も使わないでね。</p>
+    </div>
+
+    <div class="card">
+      <h2>変えたあとは</h2>
+      <p>次からは新しい番号でログインしてね。ほかのスマホやパソコンでも、新しい番号になります。</p>
+      <p>番号はだれにも教えないでね。わすれたら、すぐに連絡してください。</p>
+    </div>
+
+    <div class="card">
+      <h2>「暗証番号」が出ないときは</h2>
+      <p>設定タブの「アプリについて」を見てね。<b>1.7.0</b> になっていればOKです。ちがうときは「新しい版があるか確認する」をおしてね。</p>
+    </div>
+  </section>
+
+  <a class="btn" href="../../">かんたん家計簿をひらく</a>
+</div>
+<script>
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.seg button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-selected',x===b)});
+  document.getElementById('v-short').hidden=b.dataset.v!=='short';
+  document.getElementById('v-long').hidden=b.dataset.v!=='long';
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+if(location.hash==='#long') document.querySelector('[data-v="long"]').click();
+</script>
+</body>
+</html>
